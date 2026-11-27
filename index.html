@@ -3372,7 +3372,7 @@ function parseTplTopics(yaml) {
         G.push("      type: git");
         G.push("      url: https://github.com/txhtxh11/homekit");
         G.push("      path: " + (isEsp32 ? "homekit-esp32" : "homekit-esp8266"));
-        G.push("    refresh: 7d");
+        G.push("    refresh: 0s            # 每次编译都拉最新代码，避免用到缓存的旧组件");
         G.push("    components: [homekit]");
         G.push("");
 
