@@ -2719,8 +2719,9 @@ function parseTplTopics(yaml) {
             for (let i = wi + 1; i < lines.length; i++) { if (isTop(i)) { we = i; break; } }
             const ws = lines.slice(wi + 1, we);
             const ver = ws.join("\n").match(/^\s+version:\s*(\d+)\s*$/m);
+            const wver = ver ? Number(ver[1]) : 2;   // ESPHome 2026.11 默认 v2
             const hasJs = ws.some(l => /^\s+js_url:/.test(l));
-            if ((!ver || Number(ver[1]) === 1) && !hasJs) {
+            if (wver === 1 && !hasJs) {
                 lines.splice(wi + 1, 0, '  js_url: "https://esp-homekit.pages.dev/bemfa-web.js"');
             }
         }
