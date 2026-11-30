@@ -3078,8 +3078,15 @@ function parseTplTopics(yaml) {
             L.push("");
             L.push("web_server:");
             L.push("  port: 80");
-            L.push("  version: 2");
+            L.push("  version: 3");
             L.push("  local: true");
+            L.push("  sorting_groups:");
+            L.push("    - id: grp_switch");
+            L.push('      name: "开关"');
+            L.push("      sorting_weight: -10");
+            L.push("    - id: grp_system");
+            L.push('      name: "系统"');
+            L.push("      sorting_weight: 90");
             L.push("");
             // 巴法云：裸话题 + on_message 订阅；总控/分控各一个开关主题
             if (state.bemfa.on) {
@@ -3223,6 +3230,9 @@ function parseTplTopics(yaml) {
             L.push("button:");
             L.push("  - platform: template");
             L.push('    name: "重置 HomeKit"');
+            L.push("    web_server:");
+            L.push("      sorting_group_id: grp_system");
+            L.push("      sorting_weight: 30");
             L.push("    on_press:");
             L.push("      - homekit.reset_storage: my_hk");
             L.push("  - platform: output");
@@ -3233,6 +3243,9 @@ function parseTplTopics(yaml) {
             L.push("  - platform: template");
             L.push('    name: "♻️ 重置累计电量 (Reset Energy)"');
             L.push("    entity_category: config");
+            L.push("    web_server:");
+            L.push("      sorting_group_id: grp_system");
+            L.push("      sorting_weight: 40");
             L.push("    on_press:");
             L.push("      then:");
             L.push("        - globals.set:");
@@ -3244,6 +3257,9 @@ function parseTplTopics(yaml) {
             L.push("  - platform: template");
             L.push('    name: "' + yamlStr(c.masterName) + '"');
             L.push("    id: id_relay_master_logic");
+            L.push("    web_server:");
+            L.push("      sorting_group_id: grp_switch");
+            L.push("      sorting_weight: 10");
             L.push('    lambda: "return id(id_relay_master_real).state;"');
             L.push("    turn_on_action:");
             L.push("      - switch.turn_on: id_relay_master_real");
@@ -3253,6 +3269,9 @@ function parseTplTopics(yaml) {
             L.push("  - platform: template");
             L.push('    name: "' + yamlStr(c.slaveName) + '"');
             L.push("    id: id_relay_slave_logic");
+            L.push("    web_server:");
+            L.push("      sorting_group_id: grp_switch");
+            L.push("      sorting_weight: 20");
             L.push('    lambda: "return id(id_relay_master_real).state && id(id_relay_slave_real).state;"');
             L.push("    turn_on_action:");
             L.push("      - switch.turn_on: id_relay_slave_real");
@@ -3305,10 +3324,16 @@ function parseTplTopics(yaml) {
             L.push("  - platform: restart");
             L.push("    id: id_restart_switch");
             L.push('    name: "🔄 系统重启 (System Restart)"');
+            L.push("    web_server:");
+            L.push("      sorting_group_id: grp_system");
+            L.push("      sorting_weight: 10");
             L.push("");
             L.push("  - platform: factory_reset");
             L.push('    name: "🏭 恢复出厂设置 (Factory Reset)"');
             L.push("    id: id_factoryreset");
+            L.push("    web_server:");
+            L.push("      sorting_group_id: grp_system");
+            L.push("      sorting_weight: 20");
             L.push("");
             L.push("sensor:");
             L.push("  - platform: sy7t609");
@@ -3405,7 +3430,7 @@ function parseTplTopics(yaml) {
             L.push("");
             L.push("homekit:");
             L.push("  id: my_hk");
-            L.push('  setup_code: "' + fmtHkCode(c.homekitCode).replace(/-/g, "") + '"');
+            L.push('  setup_code: "' + fmtHkCode(c.homekitCode) + '"');
             L.push("  switches:");
             L.push("    - id_relay_master_logic");
             L.push("    - id_relay_slave_logic");
