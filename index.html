@@ -2685,23 +2685,32 @@ function parseTplTopics(yaml) {
     // 整机模板（包括云端保存的「01s」）补运行时私钥输入：
     // 只在已开巴法云 + 网页，且模板自己已有 mqtt / web_server 时注入。
     function injectRuntimeBemfa(yaml) {
-        const hasBemfa = state.bemfa.on || /bemfa\.com/.test(yaml);
+        // 云端/内置模板里可能还是 refresh: 7d，统一改成 0s，确保拉到修过的组件
+        yaml = String(yaml || "").replace(/^(\s*)refresh:\s*7d\s*$/gm, "$1refresh: 0s");
+        const hasBemfa = /bemfa\.com/.test(yaml);
         if (!hasBemfa || !feat("web")) return yaml;
         if (/bemfa_uid_cfg/.test(yaml)) return yaml;                    // 已注入过
         if (!/^mqtt:\s*$/m.test(yaml) || !/^web_server:\s*$/m.test(yaml)) return yaml;
 
-        const lines = String(yaml || "").replace(/\r/g, "").split("\n");
+        const lines = yaml.replace(/\r/g, "").split("\n");
         const isTop = i => /^[A-Za-z_][A-Za-z0-9_]*:/.test(lines[i] || "");
         const mi = lines.findIndex(l => /^mqtt:\s*$/.test(l));
         if (mi < 0) return yaml;
 
-        // 模板自带 mqtt id 就复用，没有就补一个，lambda 里用 id(...) 引用
+        // 模板自带 mqtt id 就复用，没有就补一个，lambda 里用 id(...) 引用；
+        // 模板还是 PASTE_YOUR_BEMFA_UID / 空 UID 时先不连，等网页填写。
         let me = lines.length;
         for (let i = mi + 1; i < lines.length; i++) { if (isTop(i)) { me = i; break; } }
+        const mqttBody = lines.slice(mi + 1, me).join("\n");
         let mqttId = "bemfa_mqtt";
-        const idm = lines.slice(mi + 1, me).join("\n").match(/^\s+id:\s*([A-Za-z0-9_]+)\s*$/m);
+        const idm = mqttBody.match(/^\s+id:\s*([A-Za-z0-9_]+)\s*$/m);
         if (idm) mqttId = idm[1];
-        else lines.splice(mi + 1, 0, "  id: bemfa_mqtt");
+        const hasRealUid = /^\s+username:\s*"(?!PASTE_YOUR_BEMFA_UID|在这里填)[^"]+"/m.test(mqttBody);
+        const hasEnable = /^\s+enable_on_boot:/m.test(mqttBody);
+        const inserts = [];
+        if (!idm) inserts.push("  id: bemfa_mqtt");
+        if (!hasRealUid && !hasEnable) inserts.push("  enable_on_boot: false");
+        if (inserts.length) lines.splice(mi + 1, 0, ...inserts);
 
         // web_server 是 v1 时补 js_url：v1 自带 UI 不处理 text 输入框的 change
         const wi = lines.findIndex(l => /^web_server:\s*$/.test(l));
