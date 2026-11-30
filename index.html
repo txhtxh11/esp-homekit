@@ -2706,7 +2706,7 @@ function parseTplTopics(yaml) {
         ];
         if (groupId) {
             const i = arr.indexOf("    mode: text");
-            if (i >= 0) arr.splice(i + 1, 0, "    web_server:", "      sorting_group_id: " + groupId, "      sorting_weight: 2");
+            if (i >= 0) arr.splice(i + 1, 0, "    web_server:", "      sorting_group_id: " + groupId, "      sorting_weight: 3");
         }
         return arr;
     }
@@ -3088,10 +3088,10 @@ function parseTplTopics(yaml) {
             L.push("  sorting_groups:");
             L.push("    - id: grp_bemfa");
             L.push('      name: "巴法云"');
-            L.push("      sorting_weight: -20");
+            L.push("      sorting_weight: -10");
             L.push("    - id: grp_switch");
             L.push('      name: "开关"');
-            L.push("      sorting_weight: -10");
+            L.push("      sorting_weight: -20");
             L.push("    - id: grp_system");
             L.push('      name: "系统"');
             L.push("      sorting_weight: 90");
@@ -3165,15 +3165,25 @@ function parseTplTopics(yaml) {
             L.push("");
             L.push("text_sensor:");
             L.push("  - platform: template");
-            L.push('    name: "巴法云主题提示"');
+            L.push('    name: "主题提示"');
             L.push('    icon: "mdi:information-outline"');
             L.push("    entity_category: config");
             L.push("    update_interval: 1h");
             L.push("    lambda: |-");
-            L.push('      return std::string("先在巴法云控制台 → MQTT 设备云 建好这两个主题（后三位 006 = 开关）：\\n  cmpw1006   总控\\n  cmpw2006    分控");');
+            L.push('      return std::string("先在巴法云控制台 → MQTT 设备云 建好这两个主题（后三位 006 = 开关）");');
             L.push("    web_server:");
             L.push("      sorting_group_id: grp_bemfa");
             L.push("      sorting_weight: 1");
+            L.push("  - platform: template");
+            L.push('    name: "主题"');
+            L.push('    icon: "mdi:format-list-bulleted"');
+            L.push("    entity_category: config");
+            L.push("    update_interval: 1h");
+            L.push("    lambda: |-");
+            L.push('      return std::string("cmpw1006 总控 / cmpw2006 分控");');
+            L.push("    web_server:");
+            L.push("      sorting_group_id: grp_bemfa");
+            L.push("      sorting_weight: 2");
             L.push("  - platform: wifi_info");
             L.push("    ssid:");
             L.push("      name: SSID 名称");
