@@ -2577,9 +2577,14 @@ function parseTplTopics(yaml) {
             Object.prototype.hasOwnProperty.call(bmap, k) && bmap[k] !== "" && bmap[k] != null
                 ? String(bmap[k])
                 : varDef(k));
+        // 模板里的巴法云占位符用页面卡片 UID 填充；模板自带真实 UID 则保留
+        const tplUid = (state.bemfa.uid || "").trim();
+        const fillUid = line => line.trim().startsWith("#") ? line
+            : line.split("PASTE_YOUR_BEMFA_UID").join(tplUid).split("在这里填巴法云私钥UID").join(tplUid);
+        const filled = tplUid ? out.split("\n").map(fillUid).join("\n") : out;
         // 自定义整机模板不注入完整巴法云段（用户自己写），但已开巴法云 + 网页时
         // 补一个「巴法云私钥 UID」运行时输入，方便免刷机改私钥。
-        return injectRuntimeBemfa(out);
+        return injectRuntimeBemfa(filled);
     }
 
     // 给整机模板的 YAML 注入巴法云：开关加 on_turn_on/off 上报，末尾补 mqtt 段
