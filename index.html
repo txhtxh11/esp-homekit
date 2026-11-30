@@ -2989,9 +2989,9 @@ function parseTplTopics(yaml) {
         if (cmw1) {
             const c = cmw1.cfg;
             const bmBase = BEMFA_PREFIX;   // 巴法云话题前缀（总控/分控共用）
-            // CMPOWER 默认主题前缀固定是 cmpw（与旧固件 cmpw1006/cmpw2006 对齐）；
-            // 用户显式填了设备名才跟随设备名。
-            const cmBmBase = bmSan(state.nodeName || "cmpw") || "cmpw";
+            // CMPOWER 内置整机模板的主题前缀固定 cmpw，不跟随全局设备名；
+            // 否则用户填了别的设备名（如 c3）会生成 c31006/c32006，和旧固件对不上。
+            const cmBmBase = "cmpw";
             const bmMaster = BEMFA_PREFIX + cmBmBase + "1" + "006";
             const bmSlave = BEMFA_PREFIX + cmBmBase + "2" + "006";
             const L = [];
