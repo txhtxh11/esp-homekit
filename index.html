@@ -3180,7 +3180,7 @@ function parseTplTopics(yaml) {
             L.push("    entity_category: config");
             L.push("    update_interval: 1h");
             L.push("    lambda: |-");
-            L.push('      return std::string("cmpw1006 总控 / cmpw2006 分控");');
+            L.push('      return std::string("' + bmMaster + ' 总控 / ' + bmSlave + ' 分控");');
             L.push("    web_server:");
             L.push("      sorting_group_id: grp_bemfa");
             L.push("      sorting_weight: 2");
