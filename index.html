@@ -713,7 +713,8 @@ window.__API_BASE = /(^|\.)esp-homekit\.pages\.dev$/i.test(location.hostname) ? 
         <section id="bemfaSection">
             <div class="section-title"><h2>巴法云</h2><span id="bemfaHint">手机远程</span></div>
             <div id="bemfaBox" hidden>
-                <div class="pair-2" style="margin-top:10px;margin-bottom:10px"><input class="pair-input" id="bemfaUid" placeholder="巴法云私钥 UID" autocomplete="off" spellcheck="false" aria-label="巴法云私钥 UID"></div>
+                <div class="pair-2" style="margin-top:10px;margin-bottom:6px"><input class="pair-input" id="bemfaUid" placeholder="巴法云私钥 UID" autocomplete="off" spellcheck="false" aria-label="巴法云私钥 UID"></div>
+                <div class="sub" style="margin:0 0 10px 2px">留空也能编译；烧录后到设备网页「巴法云私钥 UID」里填，按回车或点空白处即保存并自动重连，免重刷固件。</div>
                 <div class="grid" id="bemfaTopics"></div>
             </div>
             <div id="bemfaLocked" class="card" hidden>
@@ -956,7 +957,7 @@ window.__API_BASE = /(^|\.)esp-homekit\.pages\.dev$/i.test(location.hostname) ? 
         "chip": "esp8266",
         "node": "orvibo",
         "vars": [],
-        "yaml": "# ============================================================\n# ORVIBO S30C · 全功能固件（HomeKit 单协议，无巴法云）\n#\n# 【为什么先刷这一版】\n# HomeKit 配对要做 SRP-3072 大数运算，ESP8266 上会阻塞主循环 14 秒以上\n# （实测日志：coroutine took a long time for an operation (14491 ms)）。\n# 同时开 MQTT 会额外吃内存与网络，iOS 等不到响应 -> \"连接丢失\"。\n# 所以正确顺序是：\n#   ① 刷本版（无 MQTT）→ 在家庭 App 完成配对\n#   ② 再刷带巴法云的版本 → 配对信息存在 NVS，OTA 不会清除\n#\n# 体积：约 508 KB\n# 包含：HomeKit + Web 网页 + API + 日志 + 长按两档 + 恢复出厂\n# ============================================================\n\nesphome:\n  name: \"{{node_name}}\"\n  friendly_name: \"{{deviceName}}\"\n  name_add_mac_suffix: true\n  on_boot:\n    priority: 800\n    then:\n      - lambda: |-\n          WiFi.setPhyMode(WIFI_PHY_MODE_11G);\n  platformio_options:\n    board_build.f_cpu: 160000000L\n    board_build.ldscript: eagle.flash.1m.ld\n    build_flags:\n      - \"-D HOMEKIT_LOG_LEVEL=0 -D ARDUINO_HOMEKIT_LOWROM\"\n\nesp8266:\n  board: esp01_1m\n  restore_from_flash: true\n\nwifi:\n  min_auth_mode: WPA2\n  power_save_mode: none\n  ssid: \"{{wifi_ssid}}\"\n  password: \"{{wifi_pass}}\"\n  reboot_timeout: 0s\n  on_connect:\n    - switch.turn_off: relay_3\n  on_disconnect:\n    - switch.turn_on: relay_3\n  ap:\n    ssid: \"ESPHOME-Hotspot\"\n    password: \"\"\n\ncaptive_portal:\n\nlogger:\n  level: INFO\n\napi:\n  reboot_timeout: 0s\n\nota:\n  - platform: esphome\n\nweb_server:\n  port: 80\n  version: 1\n  log: true\n\nexternal_components:\n  - source:\n      type: git\n      url: https://github.com/txhtxh11/homekit\n      path: homekit-esp8266\n    refresh: 7d\n    components: [homekit]\n\nswitch:\n  - platform: gpio\n    id: relay_1\n    name: \"orvibo\"\n    pin:\n      number: GPIO5\n    restore_mode: ALWAYS_OFF\n    on_turn_on:\n      - switch.turn_on: relay_2\n    on_turn_off:\n      - switch.turn_off: relay_2\n\n  - platform: gpio\n    id: relay_2\n    name: \"GPIO4 Output\"\n    pin:\n      number: GPIO4\n    restore_mode: ALWAYS_OFF\n\n  - platform: gpio\n    id: relay_3\n    name: \"Network Status LED (GPIO12)\"\n    pin:\n      number: GPIO12\n    restore_mode: ALWAYS_OFF\n\n  - platform: factory_reset\n    id: wipe_all\n    name: \"恢复出厂设置\"\n    internal: true\n\nbinary_sensor:\n  - platform: gpio\n    id: button_1\n    name: \"Physical Button (GPIO14)\"\n    pin:\n      number: GPIO14\n      mode: INPUT_PULLUP\n      inverted: true\n    on_click:\n      min_length: 50ms\n      max_length: 350ms\n      then:\n        - switch.toggle: relay_1\n    on_multi_click:\n      - timing:\n          - ON for at least 10s\n        then:\n          - switch.turn_on: wipe_all\n      - timing:\n          - ON for at least 5s\n          - OFF for at least 0.1s\n        then:\n          - homekit.reset_storage:\n              id: my_hk\n\nhomekit:\n  id: my_hk\n  setup_code: \"111-22-333\"\n  switches:\n    - relay_1\n  binary_sensors:\n    - id: button_1\n      type: contact\n\nbutton:\n  - platform: template\n    name: \"重置 HomeKit 配对\"\n    id: reset_homekit_btn\n    icon: \"mdi:restart-alert\"\n    on_press:\n      - homekit.reset_storage: my_hk\n\ntext_sensor:\n  - platform: template\n    name: \"HomeKit 配对码状态\"\n    id: hk_setup_text_sensor\n    update_interval: 12h\n    lambda: |-\n      std::string code = id(my_hk)->get_setup_code();\n      if (code.empty()) return std::string(\"等待生成中\");\n      return code;\n"
+        "yaml": "# ============================================================\n# ORVIBO S30C · 全功能固件（HomeKit 单协议，无巴法云）\n#\n# 【为什么先刷这一版】\n# HomeKit 配对要做 SRP-3072 大数运算，ESP8266 上会阻塞主循环 14 秒以上\n# （实测日志：coroutine took a long time for an operation (14491 ms)）。\n# 同时开 MQTT 会额外吃内存与网络，iOS 等不到响应 -> \"连接丢失\"。\n# 所以正确顺序是：\n#   ① 刷本版（无 MQTT）→ 在家庭 App 完成配对\n#   ② 再刷带巴法云的版本 → 配对信息存在 NVS，OTA 不会清除\n#\n# 体积：约 508 KB\n# 包含：HomeKit + Web 网页 + API + 日志 + 长按两档 + 恢复出厂\n# ============================================================\n\nesphome:\n  name: \"{{node_name}}\"\n  friendly_name: \"{{deviceName}}\"\n  name_add_mac_suffix: true\n  on_boot:\n    priority: 800\n    then:\n      - lambda: |-\n          WiFi.setPhyMode(WIFI_PHY_MODE_11G);\n  platformio_options:\n    board_build.f_cpu: 160000000L\n    board_build.ldscript: eagle.flash.1m.ld\n    build_flags:\n      - \"-D HOMEKIT_LOG_LEVEL=0 -D ARDUINO_HOMEKIT_LOWROM\"\n\nesp8266:\n  board: esp01_1m\n  restore_from_flash: true\n\nwifi:\n  min_auth_mode: WPA2\n  power_save_mode: none\n  ssid: \"{{wifi_ssid}}\"\n  password: \"{{wifi_pass}}\"\n  reboot_timeout: 0s\n  on_connect:\n    - switch.turn_off: relay_3\n  on_disconnect:\n    - switch.turn_on: relay_3\n  ap:\n    ssid: \"ESPHOME-Hotspot\"\n    password: \"\"\n\ncaptive_portal:\n\nlogger:\n  level: INFO\n\napi:\n  reboot_timeout: 0s\n\nota:\n  - platform: esphome\n\nweb_server:\n  port: 80\n  version: 1\n  log: true\n\nexternal_components:\n  - source:\n      type: git\n      url: https://github.com/txhtxh11/homekit\n      path: homekit-esp8266\n    refresh: 0s\n    components: [homekit]\n\nswitch:\n  - platform: gpio\n    id: relay_1\n    name: \"orvibo\"\n    pin:\n      number: GPIO5\n    restore_mode: ALWAYS_OFF\n    on_turn_on:\n      - switch.turn_on: relay_2\n    on_turn_off:\n      - switch.turn_off: relay_2\n\n  - platform: gpio\n    id: relay_2\n    name: \"GPIO4 Output\"\n    pin:\n      number: GPIO4\n    restore_mode: ALWAYS_OFF\n\n  - platform: gpio\n    id: relay_3\n    name: \"Network Status LED (GPIO12)\"\n    pin:\n      number: GPIO12\n    restore_mode: ALWAYS_OFF\n\n  - platform: factory_reset\n    id: wipe_all\n    name: \"恢复出厂设置\"\n    internal: true\n\nbinary_sensor:\n  - platform: gpio\n    id: button_1\n    name: \"Physical Button (GPIO14)\"\n    pin:\n      number: GPIO14\n      mode: INPUT_PULLUP\n      inverted: true\n    on_click:\n      min_length: 50ms\n      max_length: 350ms\n      then:\n        - switch.toggle: relay_1\n    on_multi_click:\n      - timing:\n          - ON for at least 10s\n        then:\n          - switch.turn_on: wipe_all\n      - timing:\n          - ON for at least 5s\n          - OFF for at least 0.1s\n        then:\n          - homekit.reset_storage:\n              id: my_hk\n\nhomekit:\n  id: my_hk\n  setup_code: \"111-22-333\"\n  switches:\n    - relay_1\n  binary_sensors:\n    - id: button_1\n      type: contact\n\nbutton:\n  - platform: template\n    name: \"重置 HomeKit 配对\"\n    id: reset_homekit_btn\n    icon: \"mdi:restart-alert\"\n    on_press:\n      - homekit.reset_storage: my_hk\n\ntext_sensor:\n  - platform: template\n    name: \"HomeKit 配对码状态\"\n    id: hk_setup_text_sensor\n    update_interval: 12h\n    lambda: |-\n      std::string code = id(my_hk)->get_setup_code();\n      if (code.empty()) return std::string(\"等待生成中\");\n      return code;\n"
     },
     {
         "id": "tpl_orvibo_dual",
@@ -966,7 +967,7 @@ window.__API_BASE = /(^|\.)esp-homekit\.pages\.dev$/i.test(location.hostname) ? 
         "chip": "esp8266",
         "node": "orvibo",
         "vars": [],
-        "yaml": "# ============================================================\n# ORVIBO S30C · 双协议固件（HomeKit + 巴法云 MQTT）\n#\n# 【双协议方案说明】\n# 1) 配对必须在「无 MQTT」的固件上完成：\n#    HomeKit 配对要做 SRP-3072 大数运算，ESP8266 实测阻塞主循环 14.5 秒；\n#    同时跑 MQTT 会挤内存和网络，iOS 等不到响应就报 \"连接丢失\"。\n# 2) 配对信息存在 NVS，OTA 不会清除，所以顺序是：\n#    刷「无巴法全功能版」→ 配对成功 → 再刷本版 → 配对保留，巴法云同时可用。\n# 3) HomeKit 与巴法云各自独立控制同一个继电器，互不依赖：\n#    - 苹果家庭：走 HAP，局域网直连，无需外网\n#    - 巴法云：走 MQTT（bemfa.com:9501），手机在外网也能控制\n# 4) 主题命名规则：<设备名><序号><类型码>，全字母数字（巴法只收字母数字）\n#    本设备：orvibo1006（006 = 开关）\n#\n# 体积：约 505 KB（OTA 镜像 509 KB，上限约 520 KB）\n# 注意：本版不含 logger，网页 Debug Log 无输出\n# ============================================================\n\nesphome:\n  name: \"{{node_name}}\"\n  friendly_name: \"{{deviceName}}\"\n  name_add_mac_suffix: true\n  on_boot:\n    priority: 800\n    then:\n      - lambda: |-\n          WiFi.setPhyMode(WIFI_PHY_MODE_11G);\n  platformio_options:\n    board_build.f_cpu: 160000000L\n    board_build.ldscript: eagle.flash.1m.ld\n    build_flags:\n      - \"-D HOMEKIT_LOG_LEVEL=0 -D ARDUINO_HOMEKIT_LOWROM\"\n\nesp8266:\n  board: esp01_1m\n  restore_from_flash: true\n\nwifi:\n  min_auth_mode: WPA2\n  power_save_mode: none\n  ssid: \"{{wifi_ssid}}\"\n  password: \"{{wifi_pass}}\"\n  reboot_timeout: 0s\n  on_connect:\n    - switch.turn_off: relay_3\n  on_disconnect:\n    - switch.turn_on: relay_3\n  ap:\n    ssid: \"ESPHOME-Hotspot\"\n    password: \"\"\n\ncaptive_portal:\n\nota:\n  - platform: esphome\n\nweb_server:\n  port: 80\n  version: 1\n\nexternal_components:\n  - source:\n      type: git\n      url: https://github.com/txhtxh11/homekit\n      path: homekit-esp8266\n    refresh: 7d\n    components: [homekit]\n\n# ↓ 把三处 PASTE_YOUR_BEMFA_UID 换成你自己的巴法云私钥（控制台首页可见）\nmqtt:\n  broker: bemfa.com\n  port: 9501\n  username: \"PASTE_YOUR_BEMFA_UID\"\n  password: \"PASTE_YOUR_BEMFA_UID\"\n  client_id: \"PASTE_YOUR_BEMFA_UID\"\n  topic_prefix: \"esphome_bridge\"\n  discovery: false\n  on_connect:\n    - mqtt.publish:\n        topic: orvibo1006/set\n        payload: !lambda 'return id(relay_1).state ? \"on\" : \"off\";'\n  on_message:\n    - topic: orvibo1006\n      then:\n        - lambda: |-\n            if (x == \"on\") { id(relay_1).turn_on(); }\n            else if (x == \"off\") { id(relay_1).turn_off(); }\n\nswitch:\n  - platform: gpio\n    id: relay_1\n    name: \"orvibo\"\n    pin:\n      number: GPIO5\n    restore_mode: ALWAYS_OFF\n    on_turn_on:\n      - switch.turn_on: relay_2\n      - mqtt.publish:\n          topic: orvibo1006/set\n          payload: \"on\"\n    on_turn_off:\n      - switch.turn_off: relay_2\n      - mqtt.publish:\n          topic: orvibo1006/set\n          payload: \"off\"\n\n  - platform: gpio\n    id: relay_2\n    name: \"GPIO4 Output\"\n    pin:\n      number: GPIO4\n    restore_mode: ALWAYS_OFF\n\n  - platform: gpio\n    id: relay_3\n    name: \"Network Status LED (GPIO12)\"\n    pin:\n      number: GPIO12\n    restore_mode: ALWAYS_OFF\n\n  - platform: factory_reset\n    id: wipe_all\n    name: \"恢复出厂设置\"\n    internal: true\n\nbinary_sensor:\n  - platform: gpio\n    id: button_1\n    name: \"Physical Button (GPIO14)\"\n    pin:\n      number: GPIO14\n      mode: INPUT_PULLUP\n      inverted: true\n    on_click:\n      min_length: 50ms\n      max_length: 350ms\n      then:\n        - switch.toggle: relay_1\n    on_multi_click:\n      - timing:\n          - ON for at least 10s\n        then:\n          - switch.turn_on: wipe_all\n      - timing:\n          - ON for at least 5s\n          - OFF for at least 0.1s\n        then:\n          - homekit.reset_storage:\n              id: my_hk\n\nhomekit:\n  id: my_hk\n  setup_code: \"111-22-333\"\n  switches:\n    - relay_1\n  binary_sensors:\n    - id: button_1\n      type: contact\n\nbutton:\n  - platform: template\n    name: \"重置 HomeKit 配对\"\n    id: reset_homekit_btn\n    icon: \"mdi:restart-alert\"\n    on_press:\n      - homekit.reset_storage: my_hk\n"
+        "yaml": "# ============================================================\n# ORVIBO S30C · 双协议固件（HomeKit + 巴法云 MQTT）\n#\n# 【双协议方案说明】\n# 1) 配对必须在「无 MQTT」的固件上完成：\n#    HomeKit 配对要做 SRP-3072 大数运算，ESP8266 实测阻塞主循环 14.5 秒；\n#    同时跑 MQTT 会挤内存和网络，iOS 等不到响应就报 \"连接丢失\"。\n# 2) 配对信息存在 NVS，OTA 不会清除，所以顺序是：\n#    刷「无巴法全功能版」→ 配对成功 → 再刷本版 → 配对保留，巴法云同时可用。\n# 3) HomeKit 与巴法云各自独立控制同一个继电器，互不依赖：\n#    - 苹果家庭：走 HAP，局域网直连，无需外网\n#    - 巴法云：走 MQTT（bemfa.com:9501），手机在外网也能控制\n# 4) 主题命名规则：<设备名><序号><类型码>，全字母数字（巴法只收字母数字）\n#    本设备：orvibo1006（006 = 开关）\n#\n# 体积：约 505 KB（OTA 镜像 509 KB，上限约 520 KB）\n# 注意：本版不含 logger，网页 Debug Log 无输出\n# ============================================================\n\nesphome:\n  name: \"{{node_name}}\"\n  friendly_name: \"{{deviceName}}\"\n  name_add_mac_suffix: true\n  on_boot:\n    priority: 800\n    then:\n      - lambda: |-\n          WiFi.setPhyMode(WIFI_PHY_MODE_11G);\n  platformio_options:\n    board_build.f_cpu: 160000000L\n    board_build.ldscript: eagle.flash.1m.ld\n    build_flags:\n      - \"-D HOMEKIT_LOG_LEVEL=0 -D ARDUINO_HOMEKIT_LOWROM\"\n\nesp8266:\n  board: esp01_1m\n  restore_from_flash: true\n\nwifi:\n  min_auth_mode: WPA2\n  power_save_mode: none\n  ssid: \"{{wifi_ssid}}\"\n  password: \"{{wifi_pass}}\"\n  reboot_timeout: 0s\n  on_connect:\n    - switch.turn_off: relay_3\n  on_disconnect:\n    - switch.turn_on: relay_3\n  ap:\n    ssid: \"ESPHOME-Hotspot\"\n    password: \"\"\n\ncaptive_portal:\n\nota:\n  - platform: esphome\n\nweb_server:\n  port: 80\n  version: 1\n\nexternal_components:\n  - source:\n      type: git\n      url: https://github.com/txhtxh11/homekit\n      path: homekit-esp8266\n    refresh: 0s\n    components: [homekit]\n\n# ↓ 把三处 PASTE_YOUR_BEMFA_UID 换成你自己的巴法云私钥（控制台首页可见）\nmqtt:\n  broker: bemfa.com\n  port: 9501\n  username: \"PASTE_YOUR_BEMFA_UID\"\n  password: \"PASTE_YOUR_BEMFA_UID\"\n  client_id: \"PASTE_YOUR_BEMFA_UID\"\n  topic_prefix: \"esphome_bridge\"\n  discovery: false\n  on_connect:\n    - mqtt.publish:\n        topic: orvibo1006/set\n        payload: !lambda 'return id(relay_1).state ? \"on\" : \"off\";'\n  on_message:\n    - topic: orvibo1006\n      then:\n        - lambda: |-\n            if (x == \"on\") { id(relay_1).turn_on(); }\n            else if (x == \"off\") { id(relay_1).turn_off(); }\n\nswitch:\n  - platform: gpio\n    id: relay_1\n    name: \"orvibo\"\n    pin:\n      number: GPIO5\n    restore_mode: ALWAYS_OFF\n    on_turn_on:\n      - switch.turn_on: relay_2\n      - mqtt.publish:\n          topic: orvibo1006/set\n          payload: \"on\"\n    on_turn_off:\n      - switch.turn_off: relay_2\n      - mqtt.publish:\n          topic: orvibo1006/set\n          payload: \"off\"\n\n  - platform: gpio\n    id: relay_2\n    name: \"GPIO4 Output\"\n    pin:\n      number: GPIO4\n    restore_mode: ALWAYS_OFF\n\n  - platform: gpio\n    id: relay_3\n    name: \"Network Status LED (GPIO12)\"\n    pin:\n      number: GPIO12\n    restore_mode: ALWAYS_OFF\n\n  - platform: factory_reset\n    id: wipe_all\n    name: \"恢复出厂设置\"\n    internal: true\n\nbinary_sensor:\n  - platform: gpio\n    id: button_1\n    name: \"Physical Button (GPIO14)\"\n    pin:\n      number: GPIO14\n      mode: INPUT_PULLUP\n      inverted: true\n    on_click:\n      min_length: 50ms\n      max_length: 350ms\n      then:\n        - switch.toggle: relay_1\n    on_multi_click:\n      - timing:\n          - ON for at least 10s\n        then:\n          - switch.turn_on: wipe_all\n      - timing:\n          - ON for at least 5s\n          - OFF for at least 0.1s\n        then:\n          - homekit.reset_storage:\n              id: my_hk\n\nhomekit:\n  id: my_hk\n  setup_code: \"111-22-333\"\n  switches:\n    - relay_1\n  binary_sensors:\n    - id: button_1\n      type: contact\n\nbutton:\n  - platform: template\n    name: \"重置 HomeKit 配对\"\n    id: reset_homekit_btn\n    icon: \"mdi:restart-alert\"\n    on_press:\n      - homekit.reset_storage: my_hk\n"
     }
 ];
 
@@ -2576,8 +2577,9 @@ function parseTplTopics(yaml) {
             Object.prototype.hasOwnProperty.call(bmap, k) && bmap[k] !== "" && bmap[k] != null
                 ? String(bmap[k])
                 : varDef(k));
-        // 整机模板也支持注入巴法云：把模板里的开关一个个挂上主题
-        return out;   // 自定义整机模板不注入巴法云（用户自己写）
+        // 自定义整机模板不注入完整巴法云段（用户自己写），但已开巴法云 + 网页时
+        // 补一个「巴法云私钥 UID」运行时输入，方便免刷机改私钥。
+        return injectRuntimeBemfa(out);
     }
 
     // 给整机模板的 YAML 注入巴法云：开关加 on_turn_on/off 上报，末尾补 mqtt 段
@@ -2647,6 +2649,84 @@ function parseTplTopics(yaml) {
             mq.push('            else if (x == "off") { id(' + t.id + ').turn_off(); }');
         });
         return out.replace(/\s*$/, "") + "\n" + mq.join("\n") + "\n";
+    }
+
+    // 运行时巴法云私钥：设备网页里的 text 输入，保存后直接换 MQTT 凭据并重连。
+    // 只写 text 段，不重复生成 mqtt 段；mqttId 由调用方传进来（模板可能自带 id）。
+    function bemfaRuntimeTextLines(mqttId) {
+        return [
+            "text:",
+            "  - platform: template",
+            "    id: bemfa_uid_cfg",
+            '    name: "巴法云私钥 UID"',
+            '    icon: "mdi:key-variant"',
+            "    entity_category: config",
+            "    optimistic: true",
+            "    restore_value: true",
+            '    initial_value: ""',
+            "    min_length: 0",
+            "    max_length: 64",
+            "    mode: password",
+            "    on_value:",
+            "      then:",
+            "        - lambda: |-",
+            "            if (x.empty()) return;",
+            "            auto *m = id(" + mqttId + ");",
+            "            m->disable();",
+            "            m->set_username(x);",
+            "            m->set_password(x);",
+            "            m->set_client_id(x);",
+            "            m->enable();",
+            '            ESP_LOGI("bemfa", "UID updated, reconnecting MQTT");'
+        ];
+    }
+
+    // 整机模板（包括云端保存的「01s」）补运行时私钥输入：
+    // 只在已开巴法云 + 网页，且模板自己已有 mqtt / web_server 时注入。
+    function injectRuntimeBemfa(yaml) {
+        const hasBemfa = state.bemfa.on || /bemfa\.com/.test(yaml);
+        if (!hasBemfa || !feat("web")) return yaml;
+        if (/bemfa_uid_cfg/.test(yaml)) return yaml;                    // 已注入过
+        if (!/^mqtt:\s*$/m.test(yaml) || !/^web_server:\s*$/m.test(yaml)) return yaml;
+
+        const lines = String(yaml || "").replace(/\r/g, "").split("\n");
+        const isTop = i => /^[A-Za-z_][A-Za-z0-9_]*:/.test(lines[i] || "");
+        const mi = lines.findIndex(l => /^mqtt:\s*$/.test(l));
+        if (mi < 0) return yaml;
+
+        // 模板自带 mqtt id 就复用，没有就补一个，lambda 里用 id(...) 引用
+        let me = lines.length;
+        for (let i = mi + 1; i < lines.length; i++) { if (isTop(i)) { me = i; break; } }
+        let mqttId = "bemfa_mqtt";
+        const idm = lines.slice(mi + 1, me).join("\n").match(/^\s+id:\s*([A-Za-z0-9_]+)\s*$/m);
+        if (idm) mqttId = idm[1];
+        else lines.splice(mi + 1, 0, "  id: bemfa_mqtt");
+
+        // web_server 是 v1 时补 js_url：v1 自带 UI 不处理 text 输入框的 change
+        const wi = lines.findIndex(l => /^web_server:\s*$/.test(l));
+        if (wi >= 0) {
+            let we = lines.length;
+            for (let i = wi + 1; i < lines.length; i++) { if (isTop(i)) { we = i; break; } }
+            const ws = lines.slice(wi + 1, we);
+            const ver = ws.join("\n").match(/^\s+version:\s*(\d+)\s*$/m);
+            const hasJs = ws.some(l => /^\s+js_url:/.test(l));
+            if ((!ver || Number(ver[1]) === 1) && !hasJs) {
+                lines.splice(wi + 1, 0, '  js_url: "https://esp-homekit.pages.dev/bemfa-web.js"');
+            }
+        }
+
+        const block = bemfaRuntimeTextLines(mqttId);
+        const ti = lines.findIndex(l => /^text:\s*$/.test(l));
+        if (ti >= 0) {
+            // 已有 text 段：把新条目插到该段末尾，避免重复顶层键
+            let te = lines.length;
+            for (let i = ti + 1; i < lines.length; i++) { if (isTop(i)) { te = i; break; } }
+            lines.splice(te, 0, ...block.slice(1));
+        } else {
+            if (lines.length && lines[lines.length - 1].trim() !== "") lines.push("");
+            lines.push(...block);
+        }
+        return lines.join("\n");
     }
 
 
@@ -3364,6 +3444,8 @@ function parseTplTopics(yaml) {
             G.push("web_server:");
             G.push("  port: 80");
             G.push("  version: 1");
+            // 巴法云要网页改私钥：v1 自带 UI 不处理 text 输入，换成补过 text 事件的同款 JS
+            if (state.bemfa.on) G.push('  js_url: "https://esp-homekit.pages.dev/bemfa-web.js"');
             if (feat("weblog")) G.push("  log: true");   // 网页里能直接看设备日志
             G.push("");
         }
@@ -3410,18 +3492,28 @@ function parseTplTopics(yaml) {
                 .concat(bh1750s.filter(d => !bmOff(d)).map(d => ({ d: d, t: bmTopicOf(d, "004"), kind: "lux" })))
             : [];
         if (bemfaOn) {
-            const bmUid = state.bemfa.uid || "在这里填巴法云私钥UID";
+            const bmUidRaw = (state.bemfa.uid || "").trim();
+            const bmUidOk = /^[A-Za-z0-9]{8,}$/.test(bmUidRaw);
+            const bmRuntime = feat("web");          // 有网页才给运行时私钥输入
+            const bmUid = bmUidOk ? bmUidRaw : "在这里填巴法云私钥UID";
             G.push("# ================= 巴法云（安卓「巴法」App / 微信小程序） =================");
             G.push("# 先在巴法云控制台 → MQTT 设备云 建好这些主题（后三位是设备类型：006 开关 / 004 传感器）：");
             bmSw.forEach(x => G.push("#   " + x.t + "   " + x.d.name));
             bmSens.forEach(x => G.push("#   " + x.t + "   " + x.d.name + (x.kind === "dht" ? "（上报 #温度#湿度#）" : "（上报 #光照#）")));
             G.push("# 私钥 UID 同时作为 client_id / username / password；一台设备用一个私钥。");
+            G.push("# 这里填的私钥是「出厂默认值」；烧录后还能在设备网页「巴法云私钥 UID」里直接改，免重刷。");
             G.push("mqtt:");
+            G.push("  id: bemfa_mqtt");
             G.push("  broker: bemfa.com");
             G.push("  port: 9501");
-            G.push('  username: "' + yamlStr(bmUid) + '"');
-            G.push('  password: "' + yamlStr(bmUid) + '"');
-            G.push('  client_id: "' + yamlStr(bmUid) + '"');
+            if (!bmUidOk && bmRuntime) {
+                // 私钥留空也能编译：先不连 MQTT，等用户在设备网页里填
+                G.push("  enable_on_boot: false");
+            } else {
+                G.push('  username: "' + yamlStr(bmUid) + '"');
+                G.push('  password: "' + yamlStr(bmUid) + '"');
+                G.push('  client_id: "' + yamlStr(bmUid) + '"');
+            }
             G.push('  topic_prefix: "esphome_bridge"   # 巴法只认下面的裸话题，这个前缀只是 ESPHome 要求非空');
             G.push("  discovery: false");
             if (bmSw.length) {
@@ -3439,6 +3531,10 @@ function parseTplTopics(yaml) {
                     G.push('            if (x == "on") { id(' + x.d.uid + ").turn_on(); }");
                     G.push('            else if (x == "off") { id(' + x.d.uid + ").turn_off(); }");
                 });
+            }
+            if (bmRuntime) {
+                G.push(...bemfaRuntimeTextLines("bemfa_mqtt"));
+                G.push("");
             }
             G.push("");
             if (bmSens.length) {
@@ -4010,7 +4106,7 @@ function parseTplTopics(yaml) {
         return codeState.dirty && codeState.text.trim() ? codeState.text : buildYaml();
     }
     function paintCodeHint() {
-        const bad = state.bemfa.on && !/^[A-Za-z0-9]{8,}$/.test(state.bemfa.uid || "");
+        const bad = state.bemfa.on && !/^[A-Za-z0-9]{8,}$/.test(state.bemfa.uid || "") && !feat("web");
         const hint = $("codeHint");
         const parts = [];
         if (bad) parts.push("缺私钥");
@@ -4134,7 +4230,7 @@ function parseTplTopics(yaml) {
         if (compileAbort) return;   // 正在编译：状态卡已是「编译中」，不再弹提示
         if (!state.devices.length) { note("先加设备"); return; }
         // 巴法云开了却没填私钥：生成的代码里是占位符，先提示再编
-        if (state.bemfa.on && !/^[A-Za-z0-9]{8,}$/.test(state.bemfa.uid || "")) { note("巴法云缺私钥"); return; }
+        if (state.bemfa.on && !/^[A-Za-z0-9]{8,}$/.test(state.bemfa.uid || "") && !feat("web")) { note("巴法云缺私钥"); return; }
         flashState.err = "";
         btn.classList.add("on");
         box.classList.add("show");
