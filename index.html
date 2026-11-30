@@ -2656,6 +2656,7 @@ function parseTplTopics(yaml) {
     function bemfaRuntimeTextLines(mqttId) {
         return [
             "text:",
+            "  # 运行时可改巴法云私钥：设备网页填好后按回车/点空白处保存，自动重连；清空并重启 = 回到上面 mqtt 里的出厂 UID",
             "  - platform: template",
             "    id: bemfa_uid_cfg",
             '    name: "巴法云私钥 UID"',
