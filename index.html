@@ -1582,7 +1582,7 @@ window.__API_BASE = /(^|\.)esp-homekit\.pages\.dev$/i.test(location.hostname) ? 
         if (type === "cm_w1") {
             dev.cfg = {
                 homekitCode: fmtHkCode(state.hkCode).replace(/\D/g, ""),  // 默认跟随全局配对码（纯数字 8 位）
-                webBemfa: false,   // 实验性：CMPOWER 默认不开 web_server
+                webBemfa: true,    // 默认开启：巴法云卡片打开时内嵌 v2 网页，可手动关
                 masterName: "⚡总开关 Master Switch",
                 masterPin: "GPIO0",
                 slaveName: "🔌分路开关 Slave Switch",
@@ -2060,14 +2060,14 @@ window.__API_BASE = /(^|\.)esp-homekit\.pages\.dev$/i.test(location.hostname) ? 
         const webRow = document.createElement("div"); webRow.className = "form-row";
         webRow.innerHTML = '<label class="form-label">设备网页改巴法云私钥</label>';
         const webSel = document.createElement("select"); webSel.className = "form-select";
-        webSel.innerHTML = '<option value="0">关闭（推荐）</option><option value="1">开启：增加 web_server</option>';
-        webSel.value = c.webBemfa ? "1" : "0";
+        webSel.innerHTML = '<option value="1">开启：内嵌 v2 网页（默认）</option><option value="0">关闭：省内存</option>';
+        webSel.value = c.webBemfa === false ? "0" : "1";
         webSel.addEventListener("change", e => { c.webBemfa = e.target.value === "1"; renderDevices(); });
         webRow.appendChild(webSel);
         secWeb.appendChild(webRow);
         const webWarn = document.createElement("div"); webWarn.className = "sub";
         webWarn.style.margin = "6px 0 0 2px";
-        webWarn.textContent = "CMPOWER 的 HomeKit + MQTT 已接近内存上限；开启后若配对/连接不稳定，请关掉。";
+        webWarn.textContent = "默认开启；CMPOWER 的 HomeKit + MQTT 内存较紧，若配对/连接不稳定可改成关闭。";
         secWeb.appendChild(webWarn);
         body.appendChild(secWeb);
 
@@ -2970,7 +2970,7 @@ function parseTplTopics(yaml) {
     // CMPOWER 没有默认 web_server；它的运行时私钥由详情页开关决定
     function bemfaRuntimeWeb() {
         const cm = state.devices.find(d => d.type === "cm_w1");
-        return cm ? !!(cm.cfg && cm.cfg.webBemfa) : feat("web");
+        return cm ? !(cm.cfg && cm.cfg.webBemfa === false) : feat("web");
     }
 
     function buildYaml() {
@@ -3070,11 +3070,11 @@ function parseTplTopics(yaml) {
             L.push("");
             // 内存提示：CMPOWER 的 HAP + MQTT 已吃满堆，web_server / api 会让
             // HomeKit 的 mDNS 注册或 MQTT 握手失败，所以默认不生成这两个组件。
-            // 运行时改私钥是显式开关（c.webBemfa），默认关闭。
+            // 运行时改私钥默认开启（c.webBemfa），详情页可关。
             L.push("ota:");
             L.push("  - platform: esphome");
             L.push("");
-            if (c.webBemfa && state.bemfa.on) {
+            if (c.webBemfa !== false && state.bemfa.on) {
                 L.push("web_server:");
                 L.push("  port: 80");
                 L.push("  version: 2");
@@ -3086,7 +3086,7 @@ function parseTplTopics(yaml) {
                 const bmUidRaw = (state.bemfa.uid || "").trim();
                 const bmUidOk = /^[A-Za-z0-9]{8,}$/.test(bmUidRaw);
                 const bmUid = bmUidOk ? bmUidRaw : "在这里填巴法云私钥UID";
-                const bmRuntime = !!c.webBemfa;
+                const bmRuntime = c.webBemfa !== false;
                 L.push("# ================= 巴法云（安卓「巴法」App / 微信小程序） =================");
                 L.push("# 先在巴法云控制台 → MQTT 设备云 建好这两个主题（后三位 006 = 开关）：");
                 L.push("#   " + bmMaster + "   总控");
