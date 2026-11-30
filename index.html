@@ -2989,8 +2989,11 @@ function parseTplTopics(yaml) {
         if (cmw1) {
             const c = cmw1.cfg;
             const bmBase = BEMFA_PREFIX;   // 巴法云话题前缀（总控/分控共用）
-    const bmMaster = bmTopicOf(cmw1, "006", 0);   // 例：ehmaster006
-    const bmSlave = bmTopicOf(cmw1, "006", 1);     // 例：ehslave006
+            // CMPOWER 默认主题前缀固定是 cmpw（与旧固件 cmpw1006/cmpw2006 对齐）；
+            // 用户显式填了设备名才跟随设备名。
+            const cmBmBase = bmSan(state.nodeName || "cmpw") || "cmpw";
+            const bmMaster = BEMFA_PREFIX + cmBmBase + "1" + "006";
+            const bmSlave = BEMFA_PREFIX + cmBmBase + "2" + "006";
             const L = [];
             L.push("# ============================================================");
             L.push("# ESPHome + HomeKit + SY7T609 配置（CMPOWER W1）");
