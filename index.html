@@ -3068,19 +3068,19 @@ function parseTplTopics(yaml) {
             L.push("logger:");
             L.push("  level: " + state.logLevel);
             L.push("");
-            // 内存提示：CMPOWER 的 HAP + MQTT 已吃满堆，web_server / api 会让
-            // HomeKit 的 mDNS 注册或 MQTT 握手失败，所以默认不生成这两个组件。
+            // CMPOWER W1 是 4MB 板：API / 网页 / OTA / 日志全开。
             // 运行时改私钥默认开启（c.webBemfa），详情页可关。
+            L.push("api:");
+            L.push("  reboot_timeout: 0s");
+            L.push("");
             L.push("ota:");
             L.push("  - platform: esphome");
             L.push("");
-            if (c.webBemfa !== false && state.bemfa.on) {
-                L.push("web_server:");
-                L.push("  port: 80");
-                L.push("  version: 2");
-                L.push("  local: true");
-                L.push("");
-            }
+            L.push("web_server:");
+            L.push("  port: 80");
+            L.push("  version: 2");
+            L.push("  local: true");
+            L.push("");
             // 巴法云：裸话题 + on_message 订阅；总控/分控各一个开关主题
             if (state.bemfa.on) {
                 const bmUidRaw = (state.bemfa.uid || "").trim();
