@@ -3564,6 +3564,9 @@ function parseTplTopics(yaml) {
             L.push("      - button.press: id_trigger_relay_enable");
             L.push("      - lambda: |-");
             L.push('          id(id_led_white).turn_off().perform();');
+            L.push('          if (id(id_relay_save_ready)) {');
+            L.push('            id(id_relay_slave_saved4).make_call().set_value("0").perform(); global_preferences->sync();');
+            L.push('          }');
             if (state.bemfa.on) {
                 L.push("      - mqtt.publish:");
                 L.push('          topic: !lambda \'return id(bemfa_slave_topic) + "/set";\'');
