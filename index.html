@@ -2779,6 +2779,10 @@ function parseTplTopics(yaml) {
                 '            ESP_LOGI("bemfa", "Slave topic saved; restart to apply");',
             );
         }
+        if (!topics) {
+            const cut = arr.indexOf("    id: id_relay_master_saved4");
+            if (cut > 0) arr.splice(cut - 1, arr.length - (cut - 1));
+        }
         if (groupId) {
             const uid = arr.indexOf("    id: bemfa_uid_cfg");
             const i = uid >= 0 ? arr.indexOf("    mode: text", uid) : arr.lastIndexOf("    mode: text");
@@ -3689,6 +3693,8 @@ function parseTplTopics(yaml) {
             G.push("    board_build.ldscript: " + currentLdscript());
             G.push("    build_flags:");
             G.push('      - "-D HOMEKIT_LOG_LEVEL=0 -D ARDUINO_HOMEKIT_LOWROM"');
+            G.push("    lib_deps:");
+            G.push("      - ESP8266mDNS");
         }
         G.push("");
         G.push(platform + ":");
@@ -3744,6 +3750,12 @@ function parseTplTopics(yaml) {
         if (feat("api")) {
             G.push("api:");
             G.push("  reboot_timeout: 0s");
+            G.push("");
+        }
+        if (!isEsp32) {
+            G.push("# ESPHome mDNS 会和 HomeKit HAP 抢 5353，关闭后 HomeKit 才能广播");
+            G.push("mdns:");
+            G.push("  disabled: true");
             G.push("");
         }
         if (feat("ota")) {
@@ -3826,7 +3838,7 @@ function parseTplTopics(yaml) {
             G.push("  id: bemfa_mqtt");
             G.push("  broker: bemfa.com");
             G.push("  port: 9501");
-            if (!bmUidOk && bmRuntime) {
+            if (!bmUidOk) {
                 // 私钥留空也能编译：先不连 MQTT，等用户在设备网页里填
                 G.push("  enable_on_boot: false");
             } else {
@@ -3962,7 +3974,11 @@ function parseTplTopics(yaml) {
                 "      number: " + getPin(dev, "pin")
             ];
             if (dev.io && dev.io.inverted) lines.push("      inverted: true");
-            lines.push("    restore_mode: " + (dev.io && dev.io.boot === "on" ? "ALWAYS_ON" : "ALWAYS_OFF"));
+            const bootOn = !!(dev.io && dev.io.boot === "on");
+            const restoreMode = feat("restore")
+                ? (bootOn ? "RESTORE_DEFAULT_ON" : "RESTORE_DEFAULT_OFF")
+                : (bootOn ? "ALWAYS_ON" : "ALWAYS_OFF");
+            lines.push("    restore_mode: " + restoreMode);
             // 事件动作按事件名合并（同一个 on_turn_on 只能出现一次），巴法状态回传也塞进同一组
             const evs = {};
             const addEv = (name, line) => { (evs[name] = evs[name] || []).push(line); };
